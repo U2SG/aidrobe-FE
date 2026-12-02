@@ -722,6 +722,7 @@ export const zhCN = {
   'outfitDetail.forDate': '这套用于 {date}',
   'outfitDetail.wearFailed': '穿着记录未保存，请重试。',
   'outfitDetail.replacementUnavailable': '替换服务暂不可用，请稍后重试',
+  'outfitDetail.replacementSameItem': '这件已经在搭配里了，请选另一件。',
   'outfitDetail.replacementNone': '暂时没有可替换的单品',
   'outfitDetail.replace': '替换',
   'outfitDetail.replaceItem': '替换{name}',

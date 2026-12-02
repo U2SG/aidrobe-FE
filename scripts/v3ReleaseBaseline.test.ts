@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { resolveTodayOverride, visibleTodayOverride } from '../src/screens/today-v2/todayOverride.ts';
+import { httpReason, httpStatus } from '../src/utils/http.ts';
+import { enUS } from '../src/i18n/en-US.ts';
+import { zhCN } from '../src/i18n/zh-CN.ts';
 const source = (file: string) => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 let response: unknown;
 const calls: unknown[][] = [];
@@ -27,10 +31,48 @@ assert.equal(today.generationSource, identity.generation_source);
 assert.equal(today.traceId, identity.trace_id);
 assert.equal(today.mode, 'tomorrow');
 assert.equal(today.outfits[0].reason, outfit.reason);
-assert.equal(today.appliedContext.overrideText, 'fixture');
+assert.equal(today.appliedContext.overrideText, null, 'GET cannot restore submission text');
 assert.equal((calls[0][1] as any).target_date, '2026-09-09');
 const refreshed = await api.refreshTodayRecommendation('commute');
 assert.equal(refreshed.recommendationId, identity.recommendation_id);
+const wire = { ...identity, recommendation_date: '2026-09-08', status: 'ready', outfits: [outfit] };
+for (const [id, zh, en] of [['walk', '要走很多路', 'Lots of walking'], ['comfy', '想舒服一点', 'Want comfort']]) {
+  response = { ...wire, applied_context: { source: 'chip', chip_id: id, constraints: ['comfort'] } };
+  const current = await api.getTodayRecommendation();
+  const selection = visibleTodayOverride(current, 'today');
+  assert.equal(selection?.chip?.id, id);
+  assert.equal(zhCN[selection!.chip!.labelKey], zh);
+  assert.equal(enUS[selection!.chip!.labelKey], en);
+}
+for (const raw of [null, { constraints: ['comfort'] }, { source: 'chip', constraints: ['comfort'] },
+  { source: 'chip', chip_id: 'future' }, { source: 'free_text', chip_id: 'walk', override_text: 'private' }]) {
+  response = { ...wire, applied_context: raw };
+  assert.equal(visibleTodayOverride(await api.getTodayRecommendation(), 'today'), null);
+}
+const chip = { source: 'chip' as const, chipId: 'walk' };
+response = { ...wire, applied_context: { constraints: ['comfort'] } };
+const oldPost = await api.refreshTodayRecommendation('commute', chip);
+assert.equal(resolveTodayOverride(oldPost.appliedContext, chip)?.chip?.id, 'walk');
+response = { ...wire, applied_context: { source: 'chip', chip_id: 'comfy', constraints: ['comfort'] } };
+const explicit = await api.refreshTodayRecommendation('commute', chip);
+assert.equal(resolveTodayOverride(explicit.appliedContext, chip)?.chip?.id, 'comfy');
+const submitted = { source: 'free_text' as const, text: ' 临时安排 ' };
+response = { ...wire, applied_context: { source: 'free_text', override_text: '临时安排', constraints: ['comfort'] } };
+const post = await api.refreshTodayRecommendation('commute', submitted);
+const selection = resolveTodayOverride(post.appliedContext, submitted);
+assert.equal(selection?.text, '临时安排');
+assert.equal(resolveTodayOverride(post.appliedContext, { ...submitted, text: '其他安排' }), null);
+assert.equal(resolveTodayOverride({ ...post.appliedContext, overrideText: null }, submitted), null);
+const local = { viewKey: 'today', response: post, selection };
+assert.equal(visibleTodayOverride(post, 'today', local)?.text, '临时安排');
+for (const view of ['tomorrow', 'another-account']) assert.equal(visibleTodayOverride(post, view, local), null);
+assert.equal(visibleTodayOverride(await api.getTodayRecommendation(), 'today', local), null);
+response = { ...wire, applied_context: null, revision: 2 };
+assert.equal(visibleTodayOverride(await api.refreshTodayRecommendation(), 'today', local), null);
+const sameItem = { response: { status: 422, data: { data: { reason: 'same_replacement_item' } } } };
+assert.equal(httpStatus(sameItem), 422);
+assert.equal(httpReason(sameItem), 'same_replacement_item');
+assert.equal(httpReason({ response: { status: 409, data: { message: 'changed' } } }), undefined);
 response = { recommendation_date: '2026-09-08', status: 'insufficient_items', outfits: [] };
 const legacy = await api.getTodayRecommendation();
 for (const key of ['recommendationId', 'revision', 'generatedAt', 'generationSource', 'traceId']) assert.equal(legacy[key], null);
@@ -51,5 +93,5 @@ assert.ok(input.includes("handlePicked(result.assets[0].uri, 'album', 'order_scr
 assert.ok(input.includes("navigation.replace('ImportConfirm', { taskId: task.id, inputType });"));
 assert.ok(input.includes('onShoppingScreenshot='));
 const screen = source('src/screens/today-v2/TodayV2Screen.tsx');
-for (const text of ['useRecommendationImpression({', 'override === undefined', '!identityUnchanged', 'setAppliedOverrideCaption(overrideLabel)', 'swapDisabled={serverTomorrowActive}', 'httpStatus(err)']) assert.ok(screen.includes(text), text);
+for (const text of ['useRecommendationImpression({', 'override === undefined', '!identityUnchanged', 'visibleTodayOverride(todayQuery.data, viewKey, submittedOverride)', 'swapDisabled={serverTomorrowActive}', 'httpStatus(err)']) assert.ok(screen.includes(text), text);
 console.log('v3ReleaseBaseline: mapper runtime and V3 integration seams passed');

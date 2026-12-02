@@ -19,6 +19,7 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   suggestions: ContextOverrideSuggestion[];
+  selectedChipId?: string;
   // Passes the whole suggestion so the caller can attach chip identity
   // (chip_id) to the BE#78 context-override contract, not just display text.
   onSelectSuggestion: (suggestion: ContextOverrideSuggestion) => void;
@@ -39,6 +40,7 @@ export function ContextOverrideBar({
   visible,
   onClose,
   suggestions,
+  selectedChipId,
   onSelectSuggestion,
   onSubmitText,
   disabled,
@@ -91,6 +93,7 @@ export function ContextOverrideBar({
               <Pressable
                 key={s.id}
                 accessibilityRole="button"
+                accessibilityState={{ selected: selectedChipId === s.id, disabled }}
                 disabled={disabled}
                 onPress={() => handleChip(s)}
                 android_ripple={{ color: colors.fill }}
@@ -101,7 +104,7 @@ export function ContextOverrideBar({
                     minHeight: 72,
                     borderRadius: radius.md,
                     borderWidth: 1,
-                    borderColor: colors.separator,
+                    borderColor: selectedChipId === s.id ? colors.label : colors.separator,
                     backgroundColor: colors.elevated,
                     alignItems: 'center',
                     justifyContent: 'center',

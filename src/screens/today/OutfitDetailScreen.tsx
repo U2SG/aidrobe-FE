@@ -44,7 +44,7 @@ import type { TodayStackParamList } from '@/types/navigation';
 import { renderI18n } from '@/utils/i18n';
 import { shareWithAsset } from '@/utils/share';
 import { shareBoardImage } from '@/utils/shareBoard';
-import { httpStatus } from '@/utils/http';
+import { httpReason, httpStatus } from '@/utils/http';
 import { todayISO } from '@/utils/date';
 import { newFlowId } from '@/utils/v3AnalyticsEvents';
 
@@ -276,12 +276,15 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
       });
     } catch (error) {
       if (activeOutfitId.current !== outfitId) return;
-      if (httpStatus(error) === 409) {
+      const status = httpStatus(error);
+      if (status === 409) {
         setRevisionConflict(true);
         setReplacementTarget(null);
       }
       showToast({
-        message: t(httpStatus(error) === 409 ? 'outfitDetail.replacementConflict' : 'outfitDetail.replacementUnavailable'),
+        message: t(status === 409 ? 'outfitDetail.replacementConflict'
+          : status === 422 && httpReason(error) === 'same_replacement_item' ? 'outfitDetail.replacementSameItem'
+          : 'outfitDetail.replacementUnavailable'),
         kind: 'error',
       });
     } finally {
