@@ -748,6 +748,7 @@ export const enUS: Record<keyof typeof zhCN, string> = {
   'outfitDetail.sectionContains': 'What\'s in this look',
   'outfitDetail.dislikeSwap': 'Not feeling it · Try another',
   'outfitDetail.wearToday': 'Wear this today',
+  'outfitDetail.wornFeedback': 'Worn · Give feedback',
 
   // --- OOTD poster (AI, selfie-based) --------------------------------------
   'ootd.fromOutfit': 'From the look "{title}"',

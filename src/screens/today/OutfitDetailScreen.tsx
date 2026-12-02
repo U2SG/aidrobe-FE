@@ -8,7 +8,6 @@ import {
   getOutfitDetail,
   getOutfitItemReplacements,
   getTodayRecommendation,
-  markOutfitWorn,
   unfavoriteOutfit,
 } from '@/api/recommendations';
 import { createOutfitShareAsset, getOutfitVisualAsset } from '@/api/outfitVisual';
@@ -28,6 +27,8 @@ import { SystemIcon } from '@/components/ui/SystemIcon';
 import { Tag } from '@/components/ui/Tag';
 import { useT } from '@/hooks/useT';
 import { useTrack } from '@/hooks/useTrack';
+import { outfitDetailKey, useOutfitWear, useWearScope } from '@/hooks/useOutfitWear';
+import { useWearReadOnFocus } from '@/hooks/useWearReadOnFocus';
 import { enableMvpV2Ui } from '@/lib/featureFlags';
 import { useToastStore } from '@/store/toast';
 import { buildRecommendationReasons } from '@/screens/today-v2/todayReasons';
@@ -45,7 +46,6 @@ import { renderI18n } from '@/utils/i18n';
 import { shareWithAsset } from '@/utils/share';
 import { shareBoardImage } from '@/utils/shareBoard';
 import { httpReason, httpStatus } from '@/utils/http';
-import { todayISO } from '@/utils/date';
 import { newFlowId } from '@/utils/v3AnalyticsEvents';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'OutfitDetail'>;
@@ -117,7 +117,7 @@ type ReplacementTarget = {
 export function OutfitDetailScreen({ navigation, route }: Props) {
   const { outfitId } = route.params;
   const targetDate = route.params.recommendationDate;
-  const isFutureOutfit = Boolean(targetDate && targetDate > todayISO());
+  const wearScope = useWearScope();
   const isLocal = outfitId === 'local-showcase';
   const track = useTrack();
   const qc = useQueryClient();
@@ -146,11 +146,18 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
   }, [outfitId]);
 
   const outfitQuery = useQuery({
-    queryKey: ['outfitDetail', outfitId],
+    queryKey: outfitDetailKey(outfitId, wearScope),
     queryFn: () => getOutfitDetail(outfitId),
     enabled: !isLocal,
     retry: 1,
   });
+  const isFutureOutfit = Boolean(
+    (route.params.previewDate && route.params.previewDate > wearScope[2]) ||
+    (targetDate && targetDate > (outfitQuery.data?.wearState?.wornDate ?? wearScope[2])),
+  );
+  const wear = useOutfitWear(wearScope, isLocal ? undefined : outfitQuery.data, isFutureOutfit,
+    navigation.isFocused, (id) => navigation.navigate('FeedbackSheet', { outfitId: id }));
+  useWearReadOnFocus(outfitQuery.refetch, isLocal ? null : JSON.stringify(outfitDetailKey(outfitId, wearScope)));
 
   const itemBriefs = useMemo(() => outfitQuery.data?.items ?? [], [outfitQuery.data?.items]);
   const itemQueries = useQueries({
@@ -176,11 +183,12 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
       nextFavorited ? favoriteOutfit(id) : unfavoriteOutfit(id),
     onMutate: async ({ id, nextFavorited }) => {
       await qc.cancelQueries({ queryKey: ['outfitDetail', id] });
-      const previous = qc.getQueryData<OutfitDetail>(['outfitDetail', id]);
-      qc.setQueryData<OutfitDetail>(['outfitDetail', id], (old) =>
+      const key = outfitDetailKey(id, wearScope);
+      const previous = qc.getQueryData<OutfitDetail>(key);
+      qc.setQueryData<OutfitDetail>(key, (old) =>
         old ? { ...old, isFavorited: nextFavorited } : old,
       );
-      return { previous, id };
+      return { previous, id, key };
     },
     onSuccess: (_data, { id, nextFavorited }) => {
       void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
@@ -194,7 +202,7 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
     },
     onError: (_error, _nextFavorited, context) => {
       if (activeOutfitId.current !== context?.id) return;
-      if (context?.previous) qc.setQueryData(['outfitDetail', context.id], context.previous);
+      if (context?.previous) qc.setQueryData(context.key, context.previous);
       showToast({ message: t('outfitDetail.favorite.failed'), kind: 'error' });
     },
   });
@@ -225,19 +233,8 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
   }, [fullItemById, itemBriefs]);
 
   const handleWear = async () => {
-    if (replacementInFlight.current || revisionConflict || recovering || isFutureOutfit) return;
-    if (!isLocal) {
-      try {
-        await markOutfitWorn(outfitId);
-      } catch {
-        showToast({ message: t('outfitDetail.wearFailed'), kind: 'error' });
-        return;
-      }
-    }
-    if (activeOutfitId.current !== outfitId) return;
-    void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
-    track('outfit_worn', { outfitId });
-    navigation.navigate('FeedbackSheet', { outfitId });
+    if (replacementInFlight.current || revisionConflict || recovering || isLocal || isFutureOutfit) return;
+    await wear.wear();
   };
 
   async function applyReplacement(
@@ -255,7 +252,7 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
     try {
       const result = await reviseOutfit(outfitId, slotItemId, candidate.itemId, replacementRequest.current.id);
       if (activeOutfitId.current !== outfitId) return;
-      qc.setQueryData(['outfitDetail', result.outfit.id], result.outfit);
+      qc.setQueryData(outfitDetailKey(result.outfit.id, wearScope), result.outfit);
       void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
       void qc.invalidateQueries({ queryKey: ['askConversation'] });
       activeOutfitId.current = result.outfit.id;
@@ -311,7 +308,7 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
           : (await getTodayRecommendation('commute', route.params.recommendationDate)).outfits[0]);
       if (activeOutfitId.current !== outfitId) return;
       if (!current) throw new Error('Current outfit is unavailable');
-      qc.setQueryData(['outfitDetail', current.id], current);
+      qc.setQueryData(outfitDetailKey(current.id, wearScope), current);
       activeOutfitId.current = current.id;
       navigation.setParams({
         outfitId: current.id,
@@ -794,7 +791,8 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
             <RecommendationFeedback
               outfitId={outfitId}
               temperatureC={
-                qc.getQueryData<TodayRecommendation>(['todayRecommendation'])?.context?.weather?.temperatureC ?? null
+                qc.getQueryData<TodayRecommendation>(['todayRecommendation', ...wearScope, 'today'])
+                  ?.context?.weather?.temperatureC ?? null
               }
             />
           </View>
@@ -821,7 +819,7 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
         {/* Full-width black CTA — 54h, matches DecisionOutfitCard */}
         <Pressable
           onPress={handleWear}
-          disabled={Boolean(replacementBusy) || revisionConflict || recovering || isFutureOutfit}
+          disabled={Boolean(replacementBusy) || revisionConflict || recovering || isFutureOutfit || isLocal || wear.busy}
           style={{
             height: 54,
             borderRadius: radius.md,
@@ -831,7 +829,8 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
           }}
         >
           <Text style={{ ...type.callout, fontWeight: '600', color: colors.inverse }}>
-            {isFutureOutfit ? t('outfitDetail.forDate', { date: targetDate ?? '' }) : t('outfitDetail.wearToday')}
+            {isFutureOutfit ? t('outfitDetail.forDate', { date: targetDate ?? '' }) :
+              t(wear.worn ? 'outfitDetail.wornFeedback' : 'outfitDetail.wearToday')}
           </Text>
         </Pressable>
 
@@ -972,7 +971,8 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
             }}
           />
           <Button
-            label={t('outfitDetail.overflowFeedback')}
+            label={t(wear.worn ? 'outfitDetail.wornFeedback' : 'outfitDetail.overflowFeedback')}
+            disabled={isFutureOutfit || isLocal || wear.busy || Boolean(replacementBusy) || revisionConflict || recovering}
             variant="primary"
             icon={<SystemIcon name="check" size={17} color={colors.inverse} />}
             onPress={() => {

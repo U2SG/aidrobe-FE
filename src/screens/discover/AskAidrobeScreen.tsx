@@ -726,7 +726,6 @@ export function AskAidrobeScreen({ navigation, route }: Props) {
       if (vars.epoch !== conversationEpoch.current) return;
       setStyling((previous) => newestStyling(previous, result));
       setDesignBrief((previous) => newestDesignBrief(previous, stylingDesignBrief(result)));
-      qc.setQueryData(['outfitDetail', result.outfit.id], result.outfit);
       adoptionRequest.current = null;
       showToast({ message: t('ask.design.adopted'), kind: 'success' });
     },
@@ -1124,7 +1123,6 @@ export function AskAidrobeScreen({ navigation, route }: Props) {
             onAdopt={adoptCurrent}
             onOpen={() => {
               if (!styling || designBrief?.needsOutfitUpdate) return;
-              qc.setQueryData(['outfitDetail', styling.outfit.id], styling.outfit);
               navigation.getParent()?.navigate('TodayTab', {
                 screen: 'OutfitDetail', params: {
                   outfitId: styling.outfit.id,

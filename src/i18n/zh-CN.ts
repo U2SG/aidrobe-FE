@@ -742,6 +742,7 @@ export const zhCN = {
   'outfitDetail.sectionContains': '这套包含',
   'outfitDetail.dislikeSwap': '不喜欢 · 换一套',
   'outfitDetail.wearToday': '今天穿这套',
+  'outfitDetail.wornFeedback': '已穿这套 · 写反馈',
 
   // --- OOTD poster (AI, selfie-based) --------------------------------------
   'ootd.fromOutfit': '来自这套搭配「{title}」',

@@ -55,7 +55,7 @@ export type OnboardingStackParamList = {
 
 export type TodayStackParamList = {
   Today: undefined;
-  OutfitDetail: { outfitId: string; conversationId?: string; recommendationDate?: string; stylingStatus?: 'draft' | 'adopted' };
+  OutfitDetail: { outfitId: string; conversationId?: string; recommendationDate?: string; previewDate?: string; stylingStatus?: 'draft' | 'adopted' };
   FeedbackSheet: { outfitId: string };
   OutfitCalendar: undefined;
   OutfitPlanPicker: { plannedDate: string };

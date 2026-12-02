@@ -27,6 +27,8 @@ import { useRecommendationImpression } from '@/hooks/useRecommendationImpression
 import { useT } from '@/hooks/useT';
 import type { I18nKey } from '@/i18n';
 import { useTrack } from '@/hooks/useTrack';
+import { useOutfitWear, useWearScope } from '@/hooks/useOutfitWear';
+import { useWearReadOnFocus } from '@/hooks/useWearReadOnFocus';
 import { countByCategory, missingCoreSlots } from '@/screens/onboarding-v2/firstOutfit';
 import { todayBoardMode } from '@/screens/today/todayBoard';
 import { deriveTodayMode, isTomorrowOriented, wearLabelKeyForMode, type TodayMode } from '@/screens/today-v2/todayMode';
@@ -76,8 +78,8 @@ export function TodayV2Screen({ navigation }: Props) {
   const track = useTrack();
   const qc = useQueryClient();
   const showToast = useToastStore((s) => s.show);
-  const sessionVersion = useAuthStore((s) => s.sessionVersion);
-  const devUserId = useDevUserStore((s) => s.userId);
+  const wearScope = useWearScope();
+  const [sessionVersion, devUserId] = wearScope;
   const [submittedOverride, setSubmittedOverride] = useState<SubmittedOverride | null>(null);
   const [overrideSheetOpen, setOverrideSheetOpen] = useState(false);
 
@@ -109,18 +111,19 @@ export function TodayV2Screen({ navigation }: Props) {
   // backend ignores target_date and this stays false → legacy preview framing.
   const serverTomorrowActive = todayQuery.data?.mode === 'tomorrow';
 
-  // Refresh weather on re-focus (skip the initial mount focus), matching V1.
-  const firstFocus = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (firstFocus.current) firstFocus.current = false;
-      else void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
-      return () => setSubmittedOverride(null);
-    }, [qc]),
-  );
+  useWearReadOnFocus(todayQuery.refetch, viewKey);
+  useFocusEffect(useCallback(() => () => setSubmittedOverride(null), []));
 
   // One outfit only — the first the backend returned. No strategy selection.
   const outfit = todayQuery.data?.outfits?.[0];
+  const wear = useOutfitWear(wearScope, outfit, wantTomorrow || serverTomorrowActive, navigation.isFocused,
+    (outfitId) => navigation.navigate('FeedbackSheet', { outfitId }));
+  const openDetail = () => {
+    if (outfit) navigation.navigate('OutfitDetail', {
+      outfitId: outfit.id, recommendationDate: targetDate ?? todayQuery.data?.date,
+      previewDate: wantTomorrow ? targetDate : undefined,
+    });
+  };
   const currentViewKey = () => todayView(useAuthStore.getState().sessionVersion, useDevUserStore.getState().userId).viewKey;
 
   const itemIds = useMemo(() => (outfit ? outfit.items.map((i) => i.id) : []), [outfit]);
@@ -452,19 +455,17 @@ export function TodayV2Screen({ navigation }: Props) {
             }
             isFavorited={favorited}
             onToggleFavorite={toggleFavorite}
-            wearLabelKey={wearLabelKeyForMode(mode)}
+            wearLabelKey={!tomorrowOriented && wear.worn ? 'outfitDetail.wornFeedback' : wearLabelKeyForMode(mode)}
+            wearBusy={wear.busy}
             temperatureC={displayWeather?.temperatureC ?? null}
-            onWear={() => {
-              track('outfit_worn', { outfitId: outfit.id });
-              navigation.navigate('OutfitDetail', { outfitId: outfit.id, recommendationDate: todayQuery.data?.date });
-            }}
+            onWear={tomorrowOriented ? openDetail : wear.wear}
             // Refresh regenerates TODAY only (no tomorrow-swap contract), so
             // swapping is disabled while a real tomorrow payload is shown.
             onSwap={() => {
               if (serverTomorrowActive) return;
               refreshMutation.mutate(undefined);
             }}
-            onViewDetail={() => navigation.navigate('OutfitDetail', { outfitId: outfit.id, recommendationDate: todayQuery.data?.date })}
+            onViewDetail={openDetail}
             swapBusy={refreshMutation.isPending}
             swapDisabled={serverTomorrowActive}
           />

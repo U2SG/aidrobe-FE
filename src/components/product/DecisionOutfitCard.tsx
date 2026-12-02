@@ -94,6 +94,7 @@ type Props = {
   /** Primary CTA label — mode-aware ("try today" vs "set for tomorrow") so
    *  evening/late-night never shows stale "wear today" copy (brief §4.4). */
   wearLabelKey?: I18nKey;
+  wearBusy?: boolean;
   onWear: () => void;
   onSwap: () => void;
   onViewDetail: () => void;
@@ -124,6 +125,7 @@ export function DecisionOutfitCard({
   isFavorited,
   onToggleFavorite,
   wearLabelKey = 'today.v2.wear',
+  wearBusy,
   onWear,
   onSwap,
   onViewDetail,
@@ -432,7 +434,10 @@ export function DecisionOutfitCard({
       <Pressable
         accessibilityRole="button"
         onPress={onWear}
+        disabled={wearBusy}
+        accessibilityState={{ busy: wearBusy, disabled: wearBusy }}
         style={{
+          opacity: wearBusy ? 0.5 : 1,
           height: 54,
           borderRadius: radius.md,
           backgroundColor: colors.label,

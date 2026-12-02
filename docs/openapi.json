@@ -12135,6 +12135,16 @@
             "title": "Is Favorited",
             "default": false
           },
+          "wear_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutfitWearStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/RecommendationItemResponse"
@@ -12416,6 +12426,25 @@
           "generation_status"
         ],
         "title": "OutfitVisualAssetResponse"
+      },
+      "OutfitWearStateResponse": {
+        "properties": {
+          "worn_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Worn Date"
+          },
+          "is_worn": {
+            "type": "boolean",
+            "title": "Is Worn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "worn_date",
+          "is_worn"
+        ],
+        "title": "OutfitWearStateResponse"
       },
       "PackingDailyOutfit": {
         "properties": {
@@ -16856,6 +16885,29 @@
           "success": {
             "type": "boolean",
             "title": "Success"
+          },
+          "worn_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worn Date"
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded"
           }
         },
         "type": "object",
