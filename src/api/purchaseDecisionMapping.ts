@@ -25,6 +25,8 @@
  *   `reasons`, `next_actions`) degrades to an empty value, never a throw.
  */
 
+import type { ServerStylingConstraints } from '@/types/api';
+
 // --- Frozen vocabularies (contract §5.2–§5.3; byte-checked against ---------
 // --- docs/openapi.json by scripts/purchaseDecisionContract.test.ts) --------
 
@@ -127,6 +129,22 @@ export interface ServerWardrobeDecision {
   visual_need?: string | null;
   boundary_note?: string | null;
   next_actions?: string[] | null;
+  design_context?: {
+    conversation_id: string;
+    revision: number;
+    constraints: ServerStylingConstraints;
+    captured_at: string;
+    styling_revision_id?: string | null;
+    source_message_id?: string | null;
+    source_message_created_at?: string | null;
+    inspiration_id?: string | null;
+    inspiration_created_at?: string | null;
+    inspiration_learned_at?: string | null;
+    evaluated_dimensions?: string[];
+    unverified_dimensions?: string[];
+  } | null;
+  choice?: 'buy' | 'skip' | 'later' | null;
+  choice_updated_at?: string | null;
   created_at: string;
 }
 

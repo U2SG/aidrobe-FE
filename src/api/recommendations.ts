@@ -21,6 +21,7 @@ import type {
   ServerRecommendationIdentity,
   ServerTodayContext,
   ServerTodayRecommendation,
+  ServerUndoWearOutfitResponse,
   TodayContext,
   TodayRecommendation,
 } from '@/types/api';
@@ -91,6 +92,9 @@ export function toOutfit(outfit: ServerOutfitResponse): OutfitSummary {
     reason: outfit.reason,
     timeSensitivity: outfit.time_sensitivity ?? 'standard',
     isFavorited: outfit.is_favorited ?? false,
+    wearState: outfit.wear_state
+      ? { wornDate: outfit.wear_state.worn_date, isWorn: outfit.wear_state.is_worn }
+      : null,
     items: outfit.items.map((item) => ({
       id: item.item_id,
       name: item.title,
@@ -263,10 +267,19 @@ export async function getOutfitItemReplacements(
   }));
 }
 
-export function markOutfitWorn(outfitId: string, wornDate?: string) {
-  return apiPost<{ success: boolean }>(`/v1/recommendations/outfits/${outfitId}/wear`, {
-    worn_date: wornDate,
-  });
+export async function markOutfitWorn(outfitId: string) {
+  // Omitting worn_date lets the server resolve the user's local day.
+  const data = await apiPost<{ success: boolean; worn_date?: string | null; recorded?: boolean | null }>(
+    `/v1/recommendations/outfits/${outfitId}/wear`, {}, undefined, { silentErrorToast: true },
+  );
+  return { success: data.success, wornDate: data.worn_date ?? null, recorded: data.recorded ?? null };
+}
+
+export async function undoOutfitWear(outfitId: string, wornDate: string) {
+  const data = await apiDelete<ServerUndoWearOutfitResponse>(
+    `/v1/recommendations/outfits/${outfitId}/wear`, { params: { worn_date: wornDate }, silentErrorToast: true },
+  );
+  return { success: data.success, wornDate: data.worn_date, removed: data.removed };
 }
 
 export function sendOutfitFeedback(outfitId: string, body: SendFeedbackBody) {

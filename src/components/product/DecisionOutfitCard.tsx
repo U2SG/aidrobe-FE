@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { AIOrb } from '@/components/ui/AIOrb';
+import { Button } from '@/components/ui/Button';
 import { OutfitBoard } from '@/components/outfit/OutfitBoard';
 import WeatherWindowBackdrop from '@/components/outfit/WeatherWindowBackdrop';
 import type { GarmentPiece } from '@/components/outfit/garments';
@@ -94,7 +95,9 @@ type Props = {
   /** Primary CTA label — mode-aware ("try today" vs "set for tomorrow") so
    *  evening/late-night never shows stale "wear today" copy (brief §4.4). */
   wearLabelKey?: I18nKey;
+  wearBusy?: boolean;
   onWear: () => void;
+  onUndoWear?: () => void;
   onSwap: () => void;
   onViewDetail: () => void;
   /** Hidden in the single-outfit cold-start state (swap would always fail). */
@@ -124,7 +127,9 @@ export function DecisionOutfitCard({
   isFavorited,
   onToggleFavorite,
   wearLabelKey = 'today.v2.wear',
+  wearBusy,
   onWear,
+  onUndoWear,
   onSwap,
   onViewDetail,
   showSwap = true,
@@ -432,7 +437,10 @@ export function DecisionOutfitCard({
       <Pressable
         accessibilityRole="button"
         onPress={onWear}
+        disabled={wearBusy}
+        accessibilityState={{ busy: wearBusy, disabled: wearBusy }}
         style={{
+          opacity: wearBusy ? 0.5 : 1,
           height: 54,
           borderRadius: radius.md,
           backgroundColor: colors.label,
@@ -442,6 +450,9 @@ export function DecisionOutfitCard({
       >
         <Text style={{ ...type.headline, color: colors.inverse }}>{t(wearLabelKey)}</Text>
       </Pressable>
+      {onUndoWear ? (
+        <Button label={t('outfitDetail.undoWear')} variant="ghost" loading={wearBusy} onPress={onUndoWear} />
+      ) : null}
 
       {/* Secondary text links: 查看详情 | 不喜欢 | 换一套 */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>

@@ -1,9 +1,8 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
@@ -27,12 +26,15 @@ import {
   type GarmentPiece,
 } from '@/components/outfit/garments';
 import { AIOrb } from '@/components/ui/AIOrb';
+import { Button } from '@/components/ui/Button';
 import { GarmentSvg } from '@/components/ui/GarmentSvg';
 import { SystemIcon } from '@/components/ui/SystemIcon';
 import { todayBoardMode } from '@/screens/today/todayBoard';
 import { useT, type UseT } from '@/hooks/useT';
 import type { I18nKey, TParams } from '@/i18n';
 import { useTrack } from '@/hooks/useTrack';
+import { useOutfitWear, useWearScope } from '@/hooks/useOutfitWear';
+import { useWearReadOnFocus } from '@/hooks/useWearReadOnFocus';
 import { useToastStore } from '@/store/toast';
 import { colors, radius, shadow } from '@/theme/design';
 import { motion } from '@/theme/motion';
@@ -423,6 +425,8 @@ export function TodayScreen({ navigation }: Props) {
   const track = useTrack();
   const qc = useQueryClient();
   const showToast = useToastStore((state) => state.show);
+  const wearScope = useWearScope();
+  const todayKey = ['todayRecommendation', ...wearScope, 'today'];
   const maxWidth = Math.min(width, 520);
 
   const settingsQuery = useQuery({
@@ -432,27 +436,13 @@ export function TodayScreen({ navigation }: Props) {
   });
 
   const todayQuery = useQuery({
-    queryKey: ['todayRecommendation'],
+    queryKey: todayKey,
     queryFn: () => getTodayRecommendation('commute'),
     staleTime: 60 * 1000,
     retry: 1,
   });
 
-  // Pull fresh weather every time the user re-enters the home screen. The
-  // backend backfills live weather into GET /today (Redis-cached, no LLM, no
-  // refresh quota), so weather tracks the current location without being tied
-  // to daily-recommendation generation. Skip the initial focus (already fetched
-  // on mount) to avoid a redundant second request.
-  const firstFocus = useRef(true);
-  useFocusEffect(
-    useCallback(() => {
-      if (firstFocus.current) {
-        firstFocus.current = false;
-        return;
-      }
-      void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
-    }, [qc]),
-  );
+  useWearReadOnFocus(todayQuery.refetch, JSON.stringify(todayKey));
 
   const recommendedItemIds = useMemo(
     () => Array.from(new Set((todayQuery.data?.outfits ?? []).flatMap((outfit) => outfit.items.map((item) => item.id)))),
@@ -470,7 +460,7 @@ export function TodayScreen({ navigation }: Props) {
   const refreshMutation = useMutation({
     mutationFn: () => refreshTodayRecommendation('commute'),
     onSuccess: (data) => {
-      qc.setQueryData(['todayRecommendation'], data);
+      qc.setQueryData(todayKey, data);
       showToast({ message: t('today.swapped'), kind: 'success' });
     },
     onError: (err: { response?: { status?: number } }) => {
@@ -533,11 +523,8 @@ export function TodayScreen({ navigation }: Props) {
     track('today_viewed', { strategy });
   }, [strategy, track]);
 
-  const handleWear = () => {
-    if (!boardIsReal || !apiOutfit?.id) return;
-    track('outfit_worn', { strategy, outfitId: apiOutfit.id });
-    navigation.navigate('OutfitDetail', { outfitId: apiOutfit.id });
-  };
+  const wear = useOutfitWear(wearScope, boardIsReal ? apiOutfit : undefined, false, navigation.isFocused,
+    (outfitId) => navigation.navigate('FeedbackSheet', { outfitId }));
 
   const handleRefresh = () => {
     refreshMutation.mutate();
@@ -665,8 +652,8 @@ export function TodayScreen({ navigation }: Props) {
 
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
               <Pressable
-                onPress={boardIsReal ? handleWear : undefined}
-                disabled={!boardIsReal}
+                onPress={wear.wear}
+                disabled={!boardIsReal || wear.busy}
                 style={{
                   flex: 1,
                   height: 48,
@@ -677,7 +664,7 @@ export function TodayScreen({ navigation }: Props) {
                 }}
               >
                 <Text style={{ color: boardIsReal ? colors.inverse : P.faint, fontSize: 14, fontWeight: '800' }}>
-                  {t('today.wearThis')}
+                  {t(wear.worn ? 'outfitDetail.wornFeedback' : 'today.wearThis')}
                 </Text>
               </Pressable>
               <Pressable
@@ -742,6 +729,9 @@ export function TodayScreen({ navigation }: Props) {
                 <SystemIcon name="chevronRight" size={18} color={P.ink} strokeWidth={2.1} />
               </Pressable>
             </View>
+            {wear.canUndo ? (
+              <Button label={t('outfitDetail.undoWear')} variant="ghost" onPress={wear.undo} loading={wear.busy} />
+            ) : null}
           </View>
         </Animated.View>
 

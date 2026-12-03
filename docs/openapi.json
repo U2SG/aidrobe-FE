@@ -598,7 +598,7 @@
           "import-tasks"
         ],
         "summary": "List Pending Import Tasks",
-        "description": "List this account's imports. Defaults to tasks waiting for confirmation.",
+        "description": "List this account's imports (album-scan batches excluded; see /v1/import-batches).\nDefaults to tasks waiting for confirmation.",
         "operationId": "list_pending_import_tasks_v1_import_tasks_get",
         "parameters": [
           {
@@ -1093,6 +1093,254 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResponseModel_ImportTaskResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/import-tasks/{task_id}/apply-note": {
+      "post": {
+        "tags": [
+          "import-tasks"
+        ],
+        "summary": "Apply Note To Import Task",
+        "description": "Prefill the waiting candidates from the user's note (include / title /\npurchase_price / material). Nothing is added to the wardrobe.",
+        "operationId": "apply_note_to_import_task_v1_import_tasks__task_id__apply_note_post",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyImportNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ImportTaskResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/import-batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "import-tasks"
+        ],
+        "summary": "Get Import Batch",
+        "description": "Garments found across the batch's photos. Never waits on the vision model:\ncomparisons run in a background job; poll while `complete` is false.",
+        "operationId": "get_import_batch_v1_import_batches__batch_id__get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ImportBatchResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/import-batches/{batch_id}/confirm": {
+      "post": {
+        "tags": [
+          "import-tasks"
+        ],
+        "summary": "Confirm Import Batch",
+        "description": "Apply create / link / skip per group. Safe to retry: replays return the same items.",
+        "operationId": "confirm_import_batch_v1_import_batches__batch_id__confirm_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmImportBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ConfirmImportBatchResponse_"
                 }
               }
             }
@@ -2289,6 +2537,94 @@
         }
       }
     },
+    "/v1/recommendations/outfits/favorites": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "List Favorite Outfits",
+        "operationId": "list_favorite_outfits_v1_recommendations_outfits_favorites_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_FavoriteOutfitsResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/recommendations/outfits/{outfit_id}": {
       "get": {
         "tags": [
@@ -2765,6 +3101,99 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Undo Wear Outfit",
+        "description": "Undo this account's wear mark for today. Repeated requests succeed.",
+        "operationId": "undo_wear_outfit_v1_recommendations_outfits__outfit_id__wear_delete",
+        "parameters": [
+          {
+            "name": "outfit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Outfit Id"
+            }
+          },
+          {
+            "name": "worn_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Expected account-local day of the wear mark",
+              "title": "Worn Date"
+            },
+            "description": "Expected account-local day of the wear mark"
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_UndoWearOutfitResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/recommendations/outfits/{outfit_id}/feedback/bundle": {
@@ -2920,6 +3349,164 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResponseModel_FeedbackResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recommendations/outfits/{outfit_id}/wear-feedback": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Get Wear Feedback",
+        "operationId": "get_wear_feedback_v1_recommendations_outfits__outfit_id__wear_feedback_get",
+        "parameters": [
+          {
+            "name": "outfit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Outfit Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_WearFeedbackSnapshot_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Put Wear Feedback",
+        "operationId": "put_wear_feedback_v1_recommendations_outfits__outfit_id__wear_feedback_put",
+        "parameters": [
+          {
+            "name": "outfit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Outfit Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WearFeedbackRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_WearFeedbackSnapshot_"
                 }
               }
             }
@@ -5885,6 +6472,9 @@
           "404": {
             "description": "`source_asset_id` is not an object key under the caller's own prefix."
           },
+          "409": {
+            "description": "request_id was already used for another candidate source."
+          },
           "503": {
             "description": "`ENABLE_V3_PURCHASE_DECISION` is off."
           },
@@ -5965,6 +6555,9 @@
           },
           "404": {
             "description": "No such candidate for this user (a foreign candidate answers 404, not 403)."
+          },
+          "409": {
+            "description": "The design changed, or request_id was already used for a different action."
           },
           "503": {
             "description": "`ENABLE_V3_PURCHASE_DECISION` is off."
@@ -6064,6 +6657,100 @@
           },
           "404": {
             "description": "No such candidate for this user (a foreign candidate answers 404, not 403)."
+          },
+          "409": {
+            "description": "The design changed, or request_id was already used for a different action."
+          },
+          "503": {
+            "description": "`ENABLE_V3_PURCHASE_DECISION` is off."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/wardrobe-decisions/{decision_id}/choice": {
+      "put": {
+        "tags": [
+          "wardrobe-decisions"
+        ],
+        "summary": "Set Purchase Choice",
+        "operationId": "set_purchase_choice_v1_wardrobe_decisions__decision_id__choice_put",
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Decision Id"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-User-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseChoiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WardrobeDecisionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such decision for this user (a foreign decision answers 404, not 403)."
           },
           "503": {
             "description": "`ENABLE_V3_PURCHASE_DECISION` is off."
@@ -8460,6 +9147,22 @@
         "title": "AppliedContextResponse",
         "description": "The override applied to this recommendation. Free text is only echoed on submission."
       },
+      "ApplyImportNoteRequest": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "ApplyImportNoteRequest",
+        "description": "The user's words about the photo (\"只要外套，399 买的，羊毛\"), applied to\nthe waiting candidates as prefilled include / title / price / material."
+      },
       "AskContext": {
         "properties": {
           "date": {
@@ -8646,6 +9349,30 @@
                 "type": "null"
               }
             ]
+          },
+          "packing_list": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackingListResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase_decisions": {
+            "items": {
+              "$ref": "#/components/schemas/WardrobeDecisionResponse"
+            },
+            "type": "array",
+            "title": "Purchase Decisions"
+          },
+          "import_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ImportTaskResponse"
+            },
+            "type": "array",
+            "title": "Import Tasks"
           },
           "messages": {
             "items": {
@@ -8889,6 +9616,24 @@
             ],
             "title": "Base Outfit Id"
           },
+          "inspiration_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Id"
+          },
+          "inspiration_only": {
+            "type": "boolean",
+            "title": "Inspiration Only",
+            "description": "Start a draft directly from the saved image.",
+            "default": false
+          },
           "constraints": {
             "anyOf": [
               {
@@ -9020,6 +9765,24 @@
             },
             "type": "array",
             "title": "Used"
+          },
+          "tool_trace": {
+            "items": {
+              "$ref": "#/components/schemas/AskToolTrace"
+            },
+            "type": "array",
+            "title": "Tool Trace"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
           }
         },
         "type": "object",
@@ -9030,6 +9793,41 @@
           "tokens_used"
         ],
         "title": "AskResponse"
+      },
+      "AskToolTrace": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "arguments",
+          "result",
+          "status",
+          "duration_ms"
+        ],
+        "title": "AskToolTrace"
       },
       "AskToolUse": {
         "properties": {
@@ -9891,6 +10689,40 @@
         "title": "ComparisonItemModel",
         "description": "One row of `closet_comparison.similar_items`.\n\n`image_url` is a short-lived signed URL materialized at read time and never\npersisted (V3_SPEC §13.5); it is `null` when the item has no image or when\nsigning is unavailable, which is a display detail rather than an error."
       },
+      "ConfirmImportBatchRequest": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ImportBatchGroupDecision"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "ConfirmImportBatchRequest"
+      },
+      "ConfirmImportBatchResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ImportBatchGroupResult"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "ConfirmImportBatchResponse"
+      },
       "ConfirmImportRequest": {
         "properties": {
           "title": {
@@ -10076,6 +10908,35 @@
                 "type": "null"
               }
             ]
+          },
+          "purchase_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,11}0*$)\\d{0,8}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Price"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material"
           }
         },
         "type": "object",
@@ -10336,6 +11197,42 @@
               }
             ],
             "title": "Locale"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "taken_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At"
           }
         },
         "type": "object",
@@ -10540,6 +11437,42 @@
               }
             ],
             "title": "Departure Date"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
           }
         },
         "type": "object",
@@ -10587,6 +11520,19 @@
             ],
             "title": "Source Asset Id",
             "description": "For `screenshot` / `order_image`: the stable `object_key` returned by `POST /v1/uploads/presign` (e.g. `users/<user_id>/<uuid>.jpg`), NOT a UUID and NOT the TTL-bound `file_url`. This service has no generic asset table, so the object key IS the asset reference; it must be under the caller's own `users/<user_id>/` prefix."
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id",
+            "description": "Stable client request ID for this candidate source. Retrying the same source returns the existing candidate without parsing it again; reusing it for another source returns 409."
           }
         },
         "type": "object",
@@ -10716,6 +11662,42 @@
             "title": "Concern",
             "description": "What the user is unsure about. Only grades how prominently a visual preview is offered (`volume`/`color` are the two a static preview can answer); it never changes the decision itself.",
             "default": "none"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
           }
         },
         "type": "object",
@@ -10770,6 +11752,37 @@
           "success"
         ],
         "title": "FavoriteOutfitResponse"
+      },
+      "FavoriteOutfitsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OutfitResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "FavoriteOutfitsResponse"
       },
       "FeedbackBundleRequest": {
         "properties": {
@@ -11264,6 +12277,337 @@
           "wear_count"
         ],
         "title": "IdleItemResponse"
+      },
+      "ImportBatchExistingItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "title"
+        ],
+        "title": "ImportBatchExistingItem"
+      },
+      "ImportBatchGroup": {
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Group Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new",
+              "existing",
+              "uncertain"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "color_main": {
+            "type": "string",
+            "title": "Color Main"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "best_crop_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Crop Url"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ImportBatchMember"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "existing_item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportBatchExistingItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wear_dates": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Wear Dates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group_id",
+          "kind",
+          "status",
+          "category",
+          "color_main",
+          "title",
+          "members"
+        ],
+        "title": "ImportBatchGroup",
+        "description": "One garment seen in one or more photos of the batch."
+      },
+      "ImportBatchGroupDecision": {
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Group Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "link",
+              "skip"
+            ],
+            "title": "Action"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "color_main": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color Main"
+          },
+          "backfill_wear": {
+            "type": "boolean",
+            "title": "Backfill Wear",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "group_id",
+          "action"
+        ],
+        "title": "ImportBatchGroupDecision"
+      },
+      "ImportBatchGroupResult": {
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Group Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "link",
+              "skip"
+            ],
+            "title": "Action"
+          },
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created",
+            "default": false
+          },
+          "wears_recorded": {
+            "type": "integer",
+            "title": "Wears Recorded",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "group_id",
+          "action"
+        ],
+        "title": "ImportBatchGroupResult"
+      },
+      "ImportBatchMember": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Task Id"
+          },
+          "temp_item_id": {
+            "type": "string",
+            "title": "Temp Item Id"
+          },
+          "crop_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Url"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "taken_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "temp_item_id"
+        ],
+        "title": "ImportBatchMember"
+      },
+      "ImportBatchResponse": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id"
+          },
+          "total_photos": {
+            "type": "integer",
+            "title": "Total Photos"
+          },
+          "processing": {
+            "type": "integer",
+            "title": "Processing"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete"
+          },
+          "comparison_limited": {
+            "type": "boolean",
+            "title": "Comparison Limited",
+            "default": false
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ImportBatchGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch_id",
+          "total_photos",
+          "processing",
+          "failed",
+          "complete",
+          "groups"
+        ],
+        "title": "ImportBatchResponse"
       },
       "ImportDuplicateHint": {
         "properties": {
@@ -12135,6 +13479,16 @@
             "title": "Is Favorited",
             "default": false
           },
+          "wear_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutfitWearStateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/RecommendationItemResponse"
@@ -12417,6 +13771,25 @@
         ],
         "title": "OutfitVisualAssetResponse"
       },
+      "OutfitWearStateResponse": {
+        "properties": {
+          "worn_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Worn Date"
+          },
+          "is_worn": {
+            "type": "boolean",
+            "title": "Is Worn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "worn_date",
+          "is_worn"
+        ],
+        "title": "OutfitWearStateResponse"
+      },
       "PackingDailyOutfit": {
         "properties": {
           "day": {
@@ -12543,6 +13916,42 @@
           "status": {
             "type": "string",
             "title": "Status"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "styling_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Styling Revision Id"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
           },
           "plan": {
             "anyOf": [
@@ -13039,6 +14448,147 @@
         ],
         "title": "PurchaseCandidateResponse",
         "description": "`{id, status, parsed_item}` — contract §5.2.\n\n`parse_failed` is terminal but still decidable: the decision endpoint\n(V3-007) then answers `insufficient_information` rather than erroring, and\n`parsed_item` still carries whatever partial attributes were recovered so\nthe client can display and edit them."
+      },
+      "PurchaseChoiceRequest": {
+        "properties": {
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "buy",
+                  "skip",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "choice"
+        ],
+        "title": "PurchaseChoiceRequest"
+      },
+      "PurchaseDesignContext": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversation Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "constraints": {
+            "$ref": "#/components/schemas/StylingConstraints"
+          },
+          "styling_revision_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Styling Revision Id"
+          },
+          "source_message_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Id"
+          },
+          "source_message_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Message Created At"
+          },
+          "inspiration_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Id"
+          },
+          "inspiration_created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Created At"
+          },
+          "inspiration_learned_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Learned At"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Captured At"
+          },
+          "evaluated_dimensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evaluated Dimensions"
+          },
+          "unverified_dimensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unverified Dimensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id",
+          "revision",
+          "constraints",
+          "captured_at"
+        ],
+        "title": "PurchaseDesignContext",
+        "description": "The accepted design used by this immutable evaluation, never the live brief."
       },
       "PurchaseEvaluation": {
         "properties": {
@@ -13724,6 +15274,32 @@
         "type": "object",
         "title": "ResponseModel[ClearDataResponse]"
       },
+      "ResponseModel_ConfirmImportBatchResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "ok"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfirmImportBatchResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResponseModel[ConfirmImportBatchResponse]"
+      },
       "ResponseModel_ConfirmImportResponse_": {
         "properties": {
           "code": {
@@ -13906,6 +15482,32 @@
         "type": "object",
         "title": "ResponseModel[FavoriteOutfitResponse]"
       },
+      "ResponseModel_FavoriteOutfitsResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "ok"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FavoriteOutfitsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResponseModel[FavoriteOutfitsResponse]"
+      },
       "ResponseModel_FeedbackBundleResponse_": {
         "properties": {
           "code": {
@@ -14035,6 +15637,32 @@
         },
         "type": "object",
         "title": "ResponseModel[FitFeedbackResponse]"
+      },
+      "ResponseModel_ImportBatchResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "ok"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportBatchResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResponseModel[ImportBatchResponse]"
       },
       "ResponseModel_ImportTaskResponse_": {
         "properties": {
@@ -14446,6 +16074,32 @@
         "type": "object",
         "title": "ResponseModel[TodayRecommendationResponse]"
       },
+      "ResponseModel_UndoWearOutfitResponse_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "ok"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UndoWearOutfitResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResponseModel[UndoWearOutfitResponse]"
+      },
       "ResponseModel_UserSettingsResponse_": {
         "properties": {
           "code": {
@@ -14549,6 +16203,32 @@
         },
         "type": "object",
         "title": "ResponseModel[WardrobeRecognitionResponse]"
+      },
+      "ResponseModel_WearFeedbackSnapshot_": {
+        "properties": {
+          "code": {
+            "type": "integer",
+            "title": "Code",
+            "default": 0
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "ok"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WearFeedbackSnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ResponseModel[WearFeedbackSnapshot]"
       },
       "ResponseModel_WearOutfitResponse_": {
         "properties": {
@@ -15117,6 +16797,18 @@
       },
       "StylingConstraints": {
         "properties": {
+          "inspiration_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Id"
+          },
           "locked_item_ids": {
             "items": {
               "type": "string",
@@ -15518,6 +17210,30 @@
         ],
         "title": "TopItemResponse"
       },
+      "UndoWearOutfitResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "worn_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Worn Date"
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "worn_date",
+          "removed"
+        ],
+        "title": "UndoWearOutfitResponse"
+      },
       "UpdateFitRequest": {
         "properties": {
           "size_label": {
@@ -15752,6 +17468,17 @@
               }
             ],
             "title": "Commute Exposure"
+          },
+          "track_item_costs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Item Costs"
           }
         },
         "type": "object",
@@ -16036,6 +17763,11 @@
               }
             ],
             "title": "Commute Exposure"
+          },
+          "track_item_costs": {
+            "type": "boolean",
+            "title": "Track Item Costs",
+            "default": false
           }
         },
         "type": "object",
@@ -16209,6 +17941,44 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "design_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseDesignContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "buy",
+                  "skip",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          },
+          "choice_updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice Updated At"
           }
         },
         "type": "object",
@@ -16791,6 +18561,62 @@
         ],
         "title": "WardrobeReportResponse"
       },
+      "WearFeedbackRecord": {
+        "properties": {
+          "feedback_type": {
+            "type": "string",
+            "enum": [
+              "like",
+              "dislike"
+            ],
+            "title": "Feedback Type"
+          },
+          "reason_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Reason Tags"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feedback_type"
+        ],
+        "title": "WearFeedbackRecord"
+      },
+      "WearFeedbackSnapshot": {
+        "properties": {
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WearFeedbackRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "feedback"
+        ],
+        "title": "WearFeedbackSnapshot"
+      },
       "WearHistoryEntry": {
         "properties": {
           "worn_date": {
@@ -16856,6 +18682,29 @@
           "success": {
             "type": "boolean",
             "title": "Success"
+          },
+          "worn_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worn Date"
+          },
+          "recorded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded"
           }
         },
         "type": "object",

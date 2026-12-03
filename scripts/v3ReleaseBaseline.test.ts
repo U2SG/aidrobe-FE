@@ -11,11 +11,14 @@ const source = (file: string) => readFileSync(new URL('../' + file, import.meta.
 let response: unknown;
 const calls: unknown[][] = [];
 const request = async (...args: unknown[]) => { calls.push(args); return response; };
+const deletes: unknown[][] = [];
 const module = { exports: {} as Record<string, (...args: unknown[]) => Promise<any>> };
 runInNewContext(ts.transpileModule(source('src/api/recommendations.ts'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: module.exports, require: (id: string) => {
-  if (id === './client') return { apiGet: request, apiPost: request, apiDelete: request };
+  if (id === './client') return { apiGet: request, apiPost: request, apiDelete: async (...args: unknown[]) => {
+    deletes.push(args); return request(...args);
+  } };
   if (id === '@/utils/i18n') return { toI18nMessage: (value: unknown) => value };
   throw new Error('Unexpected dependency: ' + id);
 }});
@@ -35,6 +38,28 @@ assert.equal(today.appliedContext.overrideText, null, 'GET cannot restore submis
 assert.equal((calls[0][1] as any).target_date, '2026-09-09');
 const refreshed = await api.refreshTodayRecommendation('commute');
 assert.equal(refreshed.recommendationId, identity.recommendation_id);
+// Today, detail and Ask styling all use this mapping.
+const wornOutfit = { ...outfit, wear_state: { worn_date: '2026-09-08', is_worn: true } };
+response = { ...identity, recommendation_date: '2026-09-08', status: 'ready', outfits: [wornOutfit] };
+const wornToday = await api.getTodayRecommendation();
+assert.equal(wornToday.outfits[0].wearState.isWorn, true);
+response = wornOutfit;
+assert.equal((await api.getOutfitDetail(outfit.outfit_id)).wearState.wornDate, '2026-09-08');
+response = outfit;
+assert.equal((await api.getOutfitDetail(outfit.outfit_id)).wearState, null);
+response = { success: true, worn_date: '2026-09-08', recorded: false };
+const wearAck = await api.markOutfitWorn(outfit.outfit_id);
+assert.equal(wearAck.recorded, false);
+assert.equal(wearAck.wornDate, '2026-09-08');
+assert.equal((calls.at(-1)?.[1] as any).worn_date, undefined, 'server supplies the local day');
+response = { success: true };
+assert.equal((await api.markOutfitWorn(outfit.outfit_id)).recorded, null);
+response = { success: true, worn_date: '2026-09-08', removed: false };
+const undoAck = await api.undoOutfitWear(outfit.outfit_id, '2026-09-08');
+assert.equal(undoAck.removed, false);
+assert.equal(undoAck.wornDate, '2026-09-08');
+assert.equal(deletes.at(-1)?.[0], '/v1/recommendations/outfits/outfit-1/wear');
+assert.equal((deletes.at(-1)?.[1] as any).params.worn_date, '2026-09-08');
 const wire = { ...identity, recommendation_date: '2026-09-08', status: 'ready', outfits: [outfit] };
 for (const [id, zh, en] of [['walk', '要走很多路', 'Lots of walking'], ['comfy', '想舒服一点', 'Want comfort']]) {
   response = { ...wire, applied_context: { source: 'chip', chip_id: id, constraints: ['comfort'] } };

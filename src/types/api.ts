@@ -320,6 +320,7 @@ export interface OutfitSummary {
   reason: string;
   timeSensitivity: TimeSensitivity;
   isFavorited: boolean;
+  wearState?: { wornDate: string; isWorn: boolean } | null;
   items: OutfitItemBrief[];
   scores?: OutfitScores | null;
   obstacles?: OutfitObstacle[] | null;
@@ -435,6 +436,7 @@ export interface ServerOutfitResponse {
   reason: string;
   time_sensitivity?: TimeSensitivity;
   is_favorited?: boolean;
+  wear_state?: { worn_date: string; is_worn: boolean } | null;
   items: ServerOutfitItemBrief[];
   scores?: ServerOutfitScores | null;
   obstacles?: ServerOutfitObstacle[] | null;
@@ -446,6 +448,12 @@ export interface ServerOutfitResponse {
 // resulting favorite state is the mutation's input, so the client derives it.
 export interface ServerFavoriteOutfitResponse {
   success: boolean;
+}
+
+export interface ServerUndoWearOutfitResponse {
+  success: boolean;
+  worn_date: string;
+  removed: boolean;
 }
 
 export interface ServerStyleContext {
