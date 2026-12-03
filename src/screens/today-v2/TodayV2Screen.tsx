@@ -31,27 +31,17 @@ import { countByCategory, missingCoreSlots } from '@/screens/onboarding-v2/first
 import { todayBoardMode } from '@/screens/today/todayBoard';
 import { deriveTodayMode, isTomorrowOriented, wearLabelKeyForMode, type TodayMode } from '@/screens/today-v2/todayMode';
 import { buildRecommendationReasons } from '@/screens/today-v2/todayReasons';
+import { OVERRIDE_SUGGESTIONS, resolveTodayOverride, visibleTodayOverride, type SubmittedOverride } from './todayOverride';
+import { useAuthStore } from '@/store/auth';
+import { useDevUserStore } from '@/store/devUser';
 import { useToastStore } from '@/store/toast';
 import { colors, radius, type } from '@/theme/design';
-import type { WardrobeItem } from '@/types/api';
+import type { TodayRecommendation, WardrobeItem } from '@/types/api';
 import type { TodayStackParamList } from '@/types/navigation';
 import { httpStatus } from '@/utils/http';
+import { toISODate } from '@/utils/date';
 
 type Props = NativeStackScreenProps<TodayStackParamList, 'Today'>;
-
-// Context override chips (brief v0.9 §5.4). labelKey → i18n; payload is the
-// backend refresh text and is deliberately excluded from client analytics. iconName is optional —
-// only assigned where a clean SystemIcon glyph exists; others are text-only.
-const OVERRIDE_SUGGESTIONS: ContextOverrideSuggestion[] = [
-  { id: 'meeting', labelKey: 'today.override.chip.meeting', payload: '今天有会', iconName: 'suitcase' },
-  { id: 'comfy', labelKey: 'today.override.chip.comfy', payload: '想舒服一点' },
-  { id: 'noSkirt', labelKey: 'today.override.chip.noSkirt', payload: '不想穿裙子' },
-  { id: 'walk', labelKey: 'today.override.chip.walk', payload: '要走很多路', iconName: 'compass' },
-  { id: 'lowKey', labelKey: 'today.override.chip.lowKey', payload: '想低调一点' },
-  { id: 'coldOffice', labelKey: 'today.override.chip.coldOffice', payload: '办公室有点冷' },
-  { id: 'stayIn', labelKey: 'today.override.chip.stayIn', payload: '不怎么出门' },
-];
-
 
 // Minutes until departure, clamped to the ring's [0, 90] range; null if unknown.
 function remainingMinutes(departureTime: string | null): number | null {
@@ -72,12 +62,24 @@ const MODE_COPY: Record<TodayMode, { title: I18nKey; subtitle: I18nKey }> = {
   empty_or_cold_start: { title: 'today.mode.cold.title', subtitle: 'today.mode.cold.subtitle' },
 };
 
+function todayView(sessionVersion: number, devUserId: string | null, now = new Date()) {
+  const wantTomorrow = isTomorrowOriented(deriveTodayMode({ now, departureTime: null, hasTodayRecommendation: true }));
+  const targetDate = wantTomorrow ? toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) : undefined;
+  const todayKey = ['todayRecommendation', sessionVersion, devUserId, toISODate(now), 'today'] as const;
+  const queryKey = targetDate ? ['todayRecommendation', sessionVersion, devUserId, targetDate, 'preview'] : todayKey;
+  return { wantTomorrow, targetDate, todayKey, queryKey, viewKey: JSON.stringify(queryKey) };
+}
+
 export function TodayV2Screen({ navigation }: Props) {
   const isFocused = useIsFocused();
   const { t, tEnum } = useT();
   const track = useTrack();
   const qc = useQueryClient();
   const showToast = useToastStore((s) => s.show);
+  const sessionVersion = useAuthStore((s) => s.sessionVersion);
+  const devUserId = useDevUserStore((s) => s.userId);
+  const [submittedOverride, setSubmittedOverride] = useState<SubmittedOverride | null>(null);
+  const [overrideSheetOpen, setOverrideSheetOpen] = useState(false);
 
   const settingsQuery = useQuery({
     queryKey: ['userSettings'],
@@ -89,27 +91,19 @@ export function TodayV2Screen({ navigation }: Props) {
   // decision which date to fetch can't depend on the fetch result. deriveTodayMode
   // with hasTodayRecommendation:true is a pure time probe here; the real mode
   // (incl. cold start) is derived below from actual data.
-  const wantTomorrow = isTomorrowOriented(
-    deriveTodayMode({
-      now: new Date(),
-      departureTime: null,
-      hasTodayRecommendation: true,
-    }),
-  );
-  const targetDate = useMemo(() => {
-    if (!wantTomorrow) return undefined;
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${d.getFullYear()}-${mm}-${dd}`;
-  }, [wantTomorrow]);
+  const { wantTomorrow, targetDate, todayKey, queryKey, viewKey } = todayView(sessionVersion, devUserId);
+  useEffect(() => {
+    setSubmittedOverride(null);
+    setOverrideSheetOpen(false);
+  }, [viewKey]);
 
   const todayQuery = useQuery({
-    queryKey: ['todayRecommendation', targetDate ?? 'today'],
+    queryKey,
     queryFn: () => getTodayRecommendation('commute', targetDate),
     staleTime: 60 * 1000,
     retry: 1,
+    // A subsequent GET owns its own presentation, even when it reads the same revision.
+    structuralSharing: false,
   });
   // True only when the backend actually served tomorrow (flag on) — a flag-off
   // backend ignores target_date and this stays false → legacy preview framing.
@@ -119,16 +113,15 @@ export function TodayV2Screen({ navigation }: Props) {
   const firstFocus = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      if (firstFocus.current) {
-        firstFocus.current = false;
-        return;
-      }
-      void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
+      if (firstFocus.current) firstFocus.current = false;
+      else void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
+      return () => setSubmittedOverride(null);
     }, [qc]),
   );
 
   // One outfit only — the first the backend returned. No strategy selection.
   const outfit = todayQuery.data?.outfits?.[0];
+  const currentViewKey = () => todayView(useAuthStore.getState().sessionVersion, useDevUserStore.getState().userId).viewKey;
 
   const itemIds = useMemo(() => (outfit ? outfit.items.map((i) => i.id) : []), [outfit]);
   const itemQueries = useQueries({
@@ -144,22 +137,26 @@ export function TodayV2Screen({ navigation }: Props) {
   const refreshMutation = useMutation({
     // BE#78 — an optional context override rides along as a session-scoped
     // constraint on this one regeneration; plain swaps pass undefined.
-    mutationFn: (override?: ContextOverride) => refreshTodayRecommendation('commute', override),
-    onSuccess: (data, override) => {
+    mutationFn: (override?: ContextOverride) => refreshTodayRecommendation('commute', override, { silentErrorToast: true }),
+    onMutate: () => ({
+      queryKey, todayKey, targetDate, viewKey, priorRecommendationId: todayQuery.data?.recommendationId ?? null,
+      priorRevision: todayQuery.data?.revision ?? null, priorOutfitId: outfit?.id ?? null,
+    }),
+    onSuccess: (data, override, origin) => {
+      if (!origin || origin.viewKey !== currentViewKey()) return;
       // Refresh regenerates TODAY only. Swap/override are permitted only while
       // the view is NOT a real tomorrow payload, so whatever key is active is
       // showing today's data (possibly under the flag-off evening preview key)
       // — write the ACTIVE key so the visible card updates, and the plain
       // 'today' key so a later daytime view isn't stale.
-      const priorRecommendationId = todayQuery.data?.recommendationId ?? null;
-      const priorRevision = todayQuery.data?.revision ?? null;
-      const priorOutfitId = outfit?.id ?? null;
-      qc.setQueryData(['todayRecommendation', targetDate ?? 'today'], data);
-      if (targetDate) qc.setQueryData(['todayRecommendation', 'today'], data);
-      // F1 — surface applied context as a quiet caption near the outfit card.
-      const overrideLabel =
-        data.appliedContext?.overrideText ?? data.appliedContext?.constraints?.[0] ?? null;
-      setAppliedOverrideCaption(overrideLabel);
+      const { priorRecommendationId, priorRevision, priorOutfitId } = origin;
+      const cached = data.appliedContext?.overrideText
+        ? { ...data, appliedContext: { ...data.appliedContext, overrideText: null } } : data;
+      const response = qc.setQueryData<TodayRecommendation>(origin.queryKey, cached);
+      if (origin.targetDate) qc.setQueryData(origin.todayKey, cached);
+      if (!navigation.isFocused()) return;
+      setSubmittedOverride(override && response
+        ? { response, viewKey: origin.viewKey, selection: resolveTodayOverride(data.appliedContext, override) } : null);
       showToast({ message: t('today.swapped'), kind: 'success' });
 
       // FE#130 — a PLAIN swap (no override) attributed to the new revision.
@@ -187,7 +184,8 @@ export function TodayV2Screen({ navigation }: Props) {
         });
       }
     },
-    onError: (err) => {
+    onError: (err, _override, origin) => {
+      if (!origin || origin.viewKey !== currentViewKey() || !navigation.isFocused()) return;
       // Never fail silently — a ~25s regeneration that ends in nothing reads
       // as "the button doesn't work". Map the useful cases, generic otherwise.
       const status = httpStatus(err);
@@ -331,11 +329,8 @@ export function TodayV2Screen({ navigation }: Props) {
         .filter(Boolean)
         .join(' · ');
 
-  // Context override sheet open/close state.
-  const [overrideSheetOpen, setOverrideSheetOpen] = useState(false);
-
-  // F1 — the override label applied on the last refresh (null when none).
-  const [appliedOverrideCaption, setAppliedOverrideCaption] = useState<string | null>(null);
+  const selectedOverride = visibleTodayOverride(todayQuery.data, viewKey, submittedOverride);
+  const appliedOverrideCaption = selectedOverride?.chip ? t(selectedOverride.chip.labelKey) : selectedOverride?.text;
 
   // Favorite (heart) — optimistic local state backed by the outfit API.
   const [favorited, setFavorited] = useState(false);
@@ -357,9 +352,11 @@ export function TodayV2Screen({ navigation }: Props) {
   // BE); free text goes through the BE's LLM parse. The BE emits the
   // context_override_submitted learning event server-side — no client event.
   const submitChipOverride = (suggestion: ContextOverrideSuggestion) => {
+    if (serverTomorrowActive) return;
     refreshMutation.mutate({ source: 'chip', chipId: suggestion.id, text: suggestion.payload });
   };
   const submitTextOverride = (text: string) => {
+    if (serverTomorrowActive) return;
     refreshMutation.mutate({ source: 'free_text', text });
   };
 
@@ -520,9 +517,11 @@ export function TodayV2Screen({ navigation }: Props) {
               opening a sheet whose every option is disabled reads as broken. */}
           <Pressable
             accessibilityRole="button"
-            disabled={refreshMutation.isPending}
+            disabled={refreshMutation.isPending || serverTomorrowActive}
+            accessibilityState={{ disabled: refreshMutation.isPending || serverTomorrowActive }}
             onPress={() => setOverrideSheetOpen(true)}
             style={{
+              opacity: serverTomorrowActive ? 0.5 : 1,
               flexDirection: 'row',
               alignItems: 'center',
               gap: 10,
@@ -553,9 +552,11 @@ export function TodayV2Screen({ navigation }: Props) {
           </Pressable>
 
           <ContextOverrideBar
-            visible={overrideSheetOpen}
+            key={JSON.stringify([viewKey, todayQuery.data?.recommendationId, todayQuery.data?.revision])}
+            visible={overrideSheetOpen && !serverTomorrowActive}
             onClose={() => setOverrideSheetOpen(false)}
             suggestions={OVERRIDE_SUGGESTIONS}
+            selectedChipId={selectedOverride?.chip?.id}
             onSelectSuggestion={submitChipOverride}
             onSubmitText={submitTextOverride}
             disabled={refreshMutation.isPending}

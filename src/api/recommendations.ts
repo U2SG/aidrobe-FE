@@ -103,7 +103,7 @@ export function toOutfit(outfit: ServerOutfitResponse): OutfitSummary {
   };
 }
 
-function toToday(data: ServerTodayRecommendation): TodayRecommendation {
+function toToday(data: ServerTodayRecommendation, submitted?: ContextOverride): TodayRecommendation {
   return {
     ...toRecommendationIdentity(data),
     date: data.recommendation_date,
@@ -124,8 +124,10 @@ function toToday(data: ServerTodayRecommendation): TodayRecommendation {
     // BE#78/#80/#77 — absent on legacy payloads; consumers handle null.
     appliedContext: data.applied_context
       ? {
-          overrideText: data.applied_context.override_text ?? null,
+          source: data.applied_context.source ?? null,
+          chipId: data.applied_context.source === 'chip' ? data.applied_context.chip_id ?? null : null,
           constraints: data.applied_context.constraints ?? [],
+          overrideText: submitted?.source === 'free_text' ? data.applied_context.override_text ?? null : null,
         }
       : null,
     resurfaceInsight: data.resurface_insight
@@ -197,6 +199,7 @@ export interface ContextOverride {
 export async function refreshTodayRecommendation(
   scene?: 'commute' | 'formal' | 'casual',
   override?: ContextOverride,
+  options?: { silentErrorToast?: boolean },
 ) {
   return toToday(
     await apiPost<ServerTodayRecommendation>(
@@ -211,8 +214,9 @@ export async function refreshTodayRecommendation(
           }
         : null,
       { scene },
-      { timeout: 60_000 },
+      { timeout: 60_000, ...options },
     ),
+    override,
   );
 }
 

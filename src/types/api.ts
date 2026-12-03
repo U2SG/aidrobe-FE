@@ -375,6 +375,8 @@ export interface ServerTodayContext {
 export interface AppliedContext {
   overrideText: string | null;
   constraints: string[];
+  source: 'chip' | 'free_text' | null;
+  chipId: string | null;
 }
 
 export interface TodayResurfaceInsight {
@@ -456,6 +458,8 @@ export interface ServerStyleContext {
 export interface ServerAppliedContext {
   override_text?: string | null;
   constraints: string[];
+  source?: 'chip' | 'free_text' | null;
+  chip_id?: string | null;
 }
 
 // BE#80 — at most one forgotten-item nudge; absent when no genuine candidate.

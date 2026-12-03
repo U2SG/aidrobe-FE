@@ -728,6 +728,7 @@ export const enUS: Record<keyof typeof zhCN, string> = {
   'outfitDetail.forDate': 'Outfit for {date}',
   'outfitDetail.wearFailed': 'Your wear record was not saved. Please retry.',
   'outfitDetail.replacementUnavailable': 'Replacement service is not available yet. Try again later.',
+  'outfitDetail.replacementSameItem': 'This item is already in the outfit. Choose a different one.',
   'outfitDetail.replacementNone': 'No replacement items found yet',
   'outfitDetail.replace': 'Replace',
   'outfitDetail.replaceItem': 'Replace {name}',
