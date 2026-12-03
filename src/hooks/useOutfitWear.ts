@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { markOutfitWorn } from '@/api/recommendations';
+import { markOutfitWorn, undoOutfitWear } from '@/api/recommendations';
 import { useT } from '@/hooks/useT';
 import { useTrack } from '@/hooks/useTrack';
 import { performOutfitWear } from '@/screens/today/outfitWear';
@@ -12,6 +12,7 @@ import { useDevUserStore } from '@/store/devUser';
 import { useToastStore } from '@/store/toast';
 import type { OutfitSummary, TodayRecommendation } from '@/types/api';
 import { todayISO } from '@/utils/date';
+import { httpReason } from '@/utils/http';
 
 export function useWearScope() {
   const auth = useAuthStore((s) => s.sessionVersion);
@@ -58,46 +59,59 @@ export function useOutfitWear(
   const receipt = useQuery({ queryKey: receiptKey, queryFn: () => false, enabled: false });
   const worn = outfit?.wearState?.isWorn ?? Boolean(receipt.data);
 
-  const wear = async () => {
+  const submit = async (action: 'mark' | 'undo') => {
     if (!outfit || preview || inFlight.current === key) return;
+    if (action === 'undo' && !readDate) return;
     const isCurrent = () => active.current === key && isFocused() && scope[2] === todayISO()
       && scope[0] === useAuthStore.getState().sessionVersion && scope[1] === useDevUserStore.getState().userId;
     if (!isCurrent()) return;
     inFlight.current = key;
     setBusyKey(key);
+    const marking = action === 'mark';
     const result = await performOutfitWear({
       key, readDate, preview, isCurrent,
       isWorn: () => worn || (!outfit.wearState && qc.getQueryData(receiptKey) === true),
-      post: () => markOutfitWorn(outfit.id),
+      ...(action === 'mark'
+        ? { action, submit: () => markOutfitWorn(outfit.id) }
+        : { action, readDate: date, submit: () => undoOutfitWear(outfit.id, date) }),
       confirm: (actualDate) => {
-        if (!outfit.wearState) qc.setQueryData(receiptKey, true);
+        qc.setQueryData(receiptKey, marking);
         if (actualDate) {
-          const mark = (look: OutfitSummary) => look.id === outfit.id
-            ? { ...look, wearState: { wornDate: actualDate, isWorn: true } } : look;
-          qc.setQueryData<OutfitSummary>(outfitDetailKey(outfit.id, scope), (old) => old && mark(old));
+          const update = (look: OutfitSummary) => look.id === outfit.id
+            ? { ...look, wearState: { wornDate: actualDate, isWorn: marking } } : look;
+          qc.setQueryData<OutfitSummary>(outfitDetailKey(outfit.id, scope), (old) => old && update(old));
           qc.setQueriesData<TodayRecommendation>(
             { queryKey: ['todayRecommendation', ...scope, 'today'] },
-            (old) => old && { ...old, outfits: old.outfits.map(mark) },
+            (old) => old && { ...old, outfits: old.outfits.map(update) },
           );
         }
         invalidateAfterWearOutfit(qc);
         void qc.invalidateQueries({ queryKey: ['outfitDetail', outfit.id] });
       },
-    });
+    }).catch((error: unknown) => httpReason(error) === 'wear_date_mismatch' ? 'changed_day' : 'failed');
     if (result !== 'inactive' && isCurrent()) {
       if (result === 'changed_day') {
+        showToast({ message: t('outfitDetail.wearDayChanged'), kind: 'info' });
         void qc.invalidateQueries({ queryKey: ['todayRecommendation'] });
         void qc.invalidateQueries({ queryKey: ['outfitDetail', outfit.id] });
       } else if (result === 'failed') {
-        showToast({ message: t('outfitDetail.wearFailed'), kind: 'error' });
-      } else {
+        showToast({ message: t(marking ? 'outfitDetail.wearFailed' : 'outfitDetail.undoWearFailed'), kind: 'error' });
+      } else if (marking) {
         if (result === 'recorded') track('outfit_worn', { outfitId: outfit.id });
         feedback(outfit.id);
+      } else if (result === 'removed') {
+        track('outfit_wear_undone', { outfitId: outfit.id });
       }
     }
     if (inFlight.current === key) inFlight.current = null;
     setBusyKey((value) => value === key ? null : value);
   };
 
-  return { wear, worn, busy: key === busyKey };
+  return {
+    wear: () => submit('mark'),
+    undo: () => submit('undo'),
+    canUndo: !preview && worn && Boolean(readDate),
+    worn,
+    busy: key === busyKey,
+  };
 }

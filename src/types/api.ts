@@ -450,6 +450,12 @@ export interface ServerFavoriteOutfitResponse {
   success: boolean;
 }
 
+export interface ServerUndoWearOutfitResponse {
+  success: boolean;
+  worn_date: string;
+  removed: boolean;
+}
+
 export interface ServerStyleContext {
   template_id: string;
   active_tags: string[];

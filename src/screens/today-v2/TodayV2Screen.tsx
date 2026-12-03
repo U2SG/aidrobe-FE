@@ -459,6 +459,7 @@ export function TodayV2Screen({ navigation }: Props) {
             wearBusy={wear.busy}
             temperatureC={displayWeather?.temperatureC ?? null}
             onWear={tomorrowOriented ? openDetail : wear.wear}
+            onUndoWear={wear.canUndo && !tomorrowOriented ? wear.undo : undefined}
             // Refresh regenerates TODAY only (no tomorrow-swap contract), so
             // swapping is disabled while a real tomorrow payload is shown.
             onSwap={() => {

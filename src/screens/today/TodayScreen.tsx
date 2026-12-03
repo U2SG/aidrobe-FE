@@ -26,6 +26,7 @@ import {
   type GarmentPiece,
 } from '@/components/outfit/garments';
 import { AIOrb } from '@/components/ui/AIOrb';
+import { Button } from '@/components/ui/Button';
 import { GarmentSvg } from '@/components/ui/GarmentSvg';
 import { SystemIcon } from '@/components/ui/SystemIcon';
 import { todayBoardMode } from '@/screens/today/todayBoard';
@@ -728,6 +729,9 @@ export function TodayScreen({ navigation }: Props) {
                 <SystemIcon name="chevronRight" size={18} color={P.ink} strokeWidth={2.1} />
               </Pressable>
             </View>
+            {wear.canUndo ? (
+              <Button label={t('outfitDetail.undoWear')} variant="ghost" onPress={wear.undo} loading={wear.busy} />
+            ) : null}
           </View>
         </Animated.View>
 

@@ -838,6 +838,15 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 14 }}
         >
+          {wear.canUndo ? (
+            <Button
+              label={t('outfitDetail.undoWear')}
+              variant="ghost"
+              loading={wear.busy}
+              disabled={Boolean(replacementBusy) || revisionConflict || recovering}
+              onPress={wear.undo}
+            />
+          ) : null}
           <Pressable
             onPress={() => setShowFeedback((v) => !v)}
             hitSlop={6}

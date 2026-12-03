@@ -21,6 +21,7 @@ import type {
   ServerRecommendationIdentity,
   ServerTodayContext,
   ServerTodayRecommendation,
+  ServerUndoWearOutfitResponse,
   TodayContext,
   TodayRecommendation,
 } from '@/types/api';
@@ -272,6 +273,13 @@ export async function markOutfitWorn(outfitId: string) {
     `/v1/recommendations/outfits/${outfitId}/wear`, {}, undefined, { silentErrorToast: true },
   );
   return { success: data.success, wornDate: data.worn_date ?? null, recorded: data.recorded ?? null };
+}
+
+export async function undoOutfitWear(outfitId: string, wornDate: string) {
+  const data = await apiDelete<ServerUndoWearOutfitResponse>(
+    `/v1/recommendations/outfits/${outfitId}/wear`, { params: { worn_date: wornDate }, silentErrorToast: true },
+  );
+  return { success: data.success, wornDate: data.worn_date, removed: data.removed };
 }
 
 export function sendOutfitFeedback(outfitId: string, body: SendFeedbackBody) {

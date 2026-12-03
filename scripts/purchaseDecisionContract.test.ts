@@ -83,8 +83,20 @@ sameSet('decision response keys', Object.keys(decision.properties), [
   'visual_need',
   'boundary_note',
   'next_actions',
+  'design_context',
+  'choice',
+  'choice_updated_at',
   'created_at',
 ]);
+for (const key of ['design_context', 'choice', 'choice_updated_at']) {
+  check(`${key} is optional for standalone and legacy decisions`,
+    !decision.required.includes(key) && isNullable(decision.properties[key]));
+}
+check('design_context references the saved purchase design', decision.properties.design_context.anyOf.some(
+  (branch: { $ref?: string }) => branch.$ref === '#/components/schemas/PurchaseDesignContext',
+));
+sameSet('purchase choice enum', decision.properties.choice.anyOf.find((p: { type: string }) => p.type === 'string').enum,
+  ['buy', 'skip', 'later']);
 sameSet('decision enum', decision.properties.decision.enum, PURCHASE_DECISIONS);
 sameSet('uncertainty enum', decision.properties.uncertainty.enum, DECISION_UNCERTAINTIES);
 sameSet('visual_need enum', decision.properties.visual_need.enum, DECISION_VISUAL_NEEDS);
