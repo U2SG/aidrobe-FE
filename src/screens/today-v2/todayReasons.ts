@@ -1,28 +1,30 @@
 // Pure (RN-free, runtime import-free) builder that turns an outfit into the
 // structured RecommendationReason[] the Today v2 reason list renders. Kept
-// separate so it can be unit-asserted by the Node regression runner. See
-// scripts/todayReasons.test.ts.
+// separate so it can be unit-asserted by the Node regression runner.
 //
-// The BE returns reasons as plain text today (no `source`), so reasons are built
-// from real fields only — the primary `reason` plus any prep notes — never
-// fabricated. `source` stays undefined until the BE contract adds it, at which
-// point the list simply starts rendering the provenance label.
+// Newer BE responses include structured reasoning with provenance. Prefer that
+// evidence (including indoor-climate inference) over the legacy display string;
+// older deployments still fall back to the plain reason + prep notes.
 import type { OutfitSummary, RecommendationReason } from '@/types/api';
 
 export function buildRecommendationReasons(
-  outfit: Pick<OutfitSummary, 'reason' | 'prepNotes'>,
+  outfit: Pick<OutfitSummary, 'reason' | 'reasoning' | 'prepNotes'>,
   maxReasons = 3,
 ): RecommendationReason[] {
-  const reasons: RecommendationReason[] = [];
+  const structured = (outfit.reasoning ?? [])
+    .filter((reason) => Boolean(reason.text?.trim()))
+    .map((reason) => ({ ...reason, text: reason.text.trim() }));
+  const reasons: RecommendationReason[] = structured.length > 0 ? structured : [];
 
-  // The BE returns `reason` as one multi-sentence paragraph; split it into
-  // individual sentence rows so the list reads like the design's 2–3 reasons
-  // instead of one dense block. Split keeps the trailing 。！. / ! delimiter.
-  const primary = outfit.reason?.trim();
-  if (primary) {
-    for (const sentence of primary.split(/(?<=[。！!.])/)) {
-      const text = sentence.trim();
-      if (text) reasons.push({ text });
+  if (structured.length === 0) {
+    // The legacy BE reason is a multi-sentence paragraph; split it into
+    // individual rows so the list reads like 2–3 reasons, not a dense block.
+    const primary = outfit.reason?.trim();
+    if (primary) {
+      for (const sentence of primary.split(/(?<=[。！!.])/)) {
+        const text = sentence.trim();
+        if (text) reasons.push({ text });
+      }
     }
   }
 

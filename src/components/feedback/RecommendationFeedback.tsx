@@ -26,13 +26,14 @@ import { reasonChipToFeedback, type FeedbackChip } from './feedbackChips';
 
 interface Props {
   outfitId: string;
+  recommendationId?: string | null;
   // Outdoor temperature at recommendation time, when known. Lets a too_cold /
   // too_warm dislike that contradicts the weather be tracked as an indoor-climate
   // signal (brief §9.2). Optional — omitted callers just skip the signal.
   temperatureC?: number | null;
 }
 
-export function RecommendationFeedback({ outfitId, temperatureC }: Props) {
+export function RecommendationFeedback({ outfitId, recommendationId, temperatureC }: Props) {
   const { t, tEnum } = useT();
   const showToast = useToastStore((s) => s.show);
   const track = useTrack();
@@ -58,6 +59,7 @@ export function RecommendationFeedback({ outfitId, temperatureC }: Props) {
           signalStrength: 'strong',
           sourceSurface: 'today',
           outfitId,
+          recommendationId: recommendationId ?? undefined,
           metadata: { reason: chip, temperatureC, signal },
         });
       }

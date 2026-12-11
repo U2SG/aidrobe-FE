@@ -297,6 +297,14 @@ export interface RecommendationReason {
   referencedItemIds?: string[];
 }
 
+export interface ServerRecommendationReason {
+  type: string;
+  text: string;
+  source?: RecommendationReasonSource | null;
+  referenced_item_ids?: string[] | null;
+  confidence?: 'low' | 'medium' | 'high' | null;
+}
+
 export interface OutfitObstacle {
   kind: ObstacleKind;
   itemId: string;
@@ -322,6 +330,7 @@ export interface OutfitSummary {
   isFavorited: boolean;
   wearState?: { wornDate: string; isWorn: boolean } | null;
   items: OutfitItemBrief[];
+  reasoning?: RecommendationReason[] | null;
   scores?: OutfitScores | null;
   obstacles?: OutfitObstacle[] | null;
   prepSteps?: I18nMessage[] | null;
@@ -438,6 +447,7 @@ export interface ServerOutfitResponse {
   is_favorited?: boolean;
   wear_state?: { worn_date: string; is_worn: boolean } | null;
   items: ServerOutfitItemBrief[];
+  reasoning?: ServerRecommendationReason[] | null;
   scores?: ServerOutfitScores | null;
   obstacles?: ServerOutfitObstacle[] | null;
   prep_steps?: ServerI18nMessage[] | null;

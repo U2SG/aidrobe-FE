@@ -790,6 +790,10 @@ export function OutfitDetailScreen({ navigation, route }: Props) {
           <View style={{ marginTop: 20, marginHorizontal: 24 }}>
             <RecommendationFeedback
               outfitId={outfitId}
+              recommendationId={
+                qc.getQueryData<TodayRecommendation>(['todayRecommendation', ...wearScope, 'today'])
+                  ?.recommendationId ?? null
+              }
               temperatureC={
                 qc.getQueryData<TodayRecommendation>(['todayRecommendation', ...wearScope, 'today'])
                   ?.context?.weather?.temperatureC ?? null

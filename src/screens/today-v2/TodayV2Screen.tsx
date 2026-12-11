@@ -457,6 +457,7 @@ export function TodayV2Screen({ navigation }: Props) {
             onToggleFavorite={toggleFavorite}
             wearLabelKey={!tomorrowOriented && wear.worn ? 'outfitDetail.wornFeedback' : wearLabelKeyForMode(mode)}
             wearBusy={wear.busy}
+            recommendationId={todayQuery.data?.recommendationId ?? null}
             temperatureC={displayWeather?.temperatureC ?? null}
             onWear={tomorrowOriented ? openDetail : wear.wear}
             onUndoWear={wear.canUndo && !tomorrowOriented ? wear.undo : undefined}
