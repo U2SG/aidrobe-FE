@@ -109,6 +109,8 @@ type Props = {
   /** Swap not allowed right now (e.g. a real tomorrow payload) — greyed, no
    *  progress framing. */
   swapDisabled?: boolean;
+  /** Recommendation identity attributes the feedback-derived climate event. */
+  recommendationId?: string | null;
   /** Outdoor temperature, passed to feedback for indoor-climate signal (§9.2). */
   temperatureC?: number | null;
 };
@@ -135,6 +137,7 @@ export function DecisionOutfitCard({
   showSwap = true,
   swapBusy,
   swapDisabled,
+  recommendationId,
   temperatureC,
 }: Props) {
   const { t } = useT();
@@ -508,7 +511,11 @@ export function DecisionOutfitCard({
 
       {showFeedback ? (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.separatorSoft, paddingTop: 14 }}>
-          <RecommendationFeedback outfitId={outfit.id} temperatureC={temperatureC} />
+          <RecommendationFeedback
+            outfitId={outfit.id}
+            recommendationId={recommendationId}
+            temperatureC={temperatureC}
+          />
         </View>
       ) : null}
     </View>

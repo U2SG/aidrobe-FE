@@ -100,6 +100,11 @@ export function toOutfit(outfit: ServerOutfitResponse): OutfitSummary {
       name: item.title,
       category: item.category,
     })),
+    reasoning: outfit.reasoning?.map((reason) => ({
+      text: reason.text,
+      ...(reason.source ? { source: reason.source } : {}),
+      referencedItemIds: reason.referenced_item_ids ?? [],
+    })) ?? null,
     scores: toScores(outfit.scores),
     obstacles: outfit.obstacles?.map(toObstacle) ?? null,
     prepSteps: outfit.prep_steps?.map(toI18nMessage) ?? null,
